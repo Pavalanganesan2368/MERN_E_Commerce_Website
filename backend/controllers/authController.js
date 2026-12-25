@@ -18,12 +18,15 @@ const generateToken = (userId) => {
 };
 
 const storeRefreshToken = async (userId, refreshToken) => {
+  console.log("REDIS STEP 1: Starting SET");
   await redis.set(
     `Refresh_Token: ${userId}`,
     refreshToken,
     "EX",
     7 * 24 * 60 * 60,
   ); //7 Days
+
+  console.log("REDIS STEP 2: SET result:", result);
 };
 
 const setCookies = (res, accessToken, refreshToken) => {
@@ -90,14 +93,10 @@ export const loginController = async (req, res) => {
 
     const password = await bcrypt.compare(userPassword, user.userPassword);
     if (user && password) {
-      console.log("STEP 1: Password verified");
       const { accessToken, refreshToken } = generateToken(user._id);
-      console.log("STEP 2: Tokens generated");
       await storeRefreshToken(user._id, refreshToken);
       setCookies(res, accessToken, refreshToken);
-      console.log("STEP 4: Cookies configured");
-
-      console.log("STEP 5: Sending login response");
+  
       res.json({
         _id: user._id,
         userName: user.userName,
