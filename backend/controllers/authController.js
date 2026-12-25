@@ -33,14 +33,14 @@ const setCookies = (res, accessToken, refreshToken) => {
   res.cookie("accessToken", accessToken, {
     httpOnly: true, //prevent XSS Attacks Prevent cross site scripting attack,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "strict", //Prevents CSRF Attack, Cross-site request forgery
+    sameSite: "none", //Prevents CSRF Attack, Cross-site request forgery
     maxAge: 15 * 60 * 1000, //15 Minutes
   });
 
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true, //prevent XSS Attacks Prevent cross site scripting attack,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "strict", //Prevents CSRF Attack, Cross-site request forgery
+    sameSite: "none", //Prevents CSRF Attack, Cross-site request forgery
     maxAge: 7 * 24 * 60 * 60 * 1000, //7 Days
   });
 };
