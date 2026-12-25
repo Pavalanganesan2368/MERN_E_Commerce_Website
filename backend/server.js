@@ -17,8 +17,9 @@ import cartRoutes from './router/cartRoutes.js';
 import corsAllowed from './cors/corsAllower.js';
 
 const PORT = process.env.PORT || 3500;
-
+const __dirname = path.resolve();
 dns.setServers(["0.0.0.0", "8.8.8.8"]);
+
 
 const app = express();
 app.use(express.json({ limit: "10mb" }));
