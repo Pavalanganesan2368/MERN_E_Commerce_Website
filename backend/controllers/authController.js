@@ -85,19 +85,19 @@ export const loginController = async (req, res) => {
       return res.status(400).json({ message: "All Fields are required" });
 
     const user = await User.findOne({ userEmail });
-    console.log("Login email:", userEmail);
-    console.log("User found:", !!user);
     if (!user)
       return res.status(401).json({ message: "Invalid email or password" });
 
     const password = await bcrypt.compare(userPassword, user.userPassword);
-    console.log("Password matched:", password);
     if (user && password) {
+      console.log("STEP 1: Password verified");
       const { accessToken, refreshToken } = generateToken(user._id);
-
+      console.log("STEP 2: Tokens generated");
       await storeRefreshToken(user._id, refreshToken);
       setCookies(res, accessToken, refreshToken);
+      console.log("STEP 4: Cookies configured");
 
+      console.log("STEP 5: Sending login response");
       res.json({
         _id: user._id,
         userName: user.userName,
