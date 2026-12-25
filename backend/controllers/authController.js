@@ -18,15 +18,12 @@ const generateToken = (userId) => {
 };
 
 const storeRefreshToken = async (userId, refreshToken) => {
-  console.log("REDIS STEP 1: Starting SET");
   await redis.set(
     `Refresh_Token: ${userId}`,
     refreshToken,
     "EX",
     7 * 24 * 60 * 60,
   ); //7 Days
-
-  console.log("REDIS STEP 2: SET result:", result);
 };
 
 const setCookies = (res, accessToken, refreshToken) => {
