@@ -1,5 +1,5 @@
 import { ArrowRight, CheckCircle, HandHeart } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCartStore } from "../stores/useCartStore";
 import axiosInstance from "../lib/axios";
@@ -9,8 +9,12 @@ const PurchaseSuccess = () => {
   const [isProcessing, setIsProcessing] = useState(true);
   const [errorMsg, setErrorMsg] = useState(null);
   const { clearCart } = useCartStore();
+  const hasProcessedRef = useRef(false);
 
   useEffect(() => {
+    if (hasProcessedRef.current) return;
+    hasProcessedRef.current = true;
+
     const handleCheckoutSession = async (sessionId) => {
       try {
         await axiosInstance.post('/payments/checkout-success', {

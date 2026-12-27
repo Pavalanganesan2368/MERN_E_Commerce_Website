@@ -4,6 +4,7 @@ import { MoveRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { loadStripe } from "@stripe/stripe-js";
 import axiosInstance from "../lib/axios";
+import { toast } from "react-hot-toast";
 
 const stripePromise = loadStripe(
   "pk_test_51TxRkhKwbBNK6OhgnqFM0dPHL7tVoesxWL62H2l1gRLmVYQjF1wlWeA5wEjtDzC9oWFrz05QDavuj9nEADZ9ETUQ000nWqINfv",
@@ -18,19 +19,23 @@ const OrderSummary = () => {
   const formattedSavings = Number(savings).toFixed(2);
 
   const handlePayment = async () => {
-    const stripe = await stripePromise;
-    const response = await axiosInstance.post(
-      "/payments/create-checkout-session",
-      {
-        products: cart,
-        couponCode: coupon ? coupon.code : null,
-      },
-    );
+    try {
+      await stripePromise;
+      const response = await axiosInstance.post(
+        "/payments/create-checkout-session",
+        {
+          products: cart,
+          couponCode: isCouponApplied && coupon ? coupon.code : null,
+        },
+      );
 
-    const { url } = response.data;
-    if (!url) throw new Error("Stripe Checkout URL was not returned");
+      const { url } = response.data;
+      if (!url) throw new Error("Stripe Checkout URL was not returned");
 
-    window.location.assign(url);
+      window.location.assign(url);
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Payment failed");
+    }
   };
 
   return (

@@ -1,6 +1,7 @@
 import { stripe } from "../config/stripe.js";
 import Coupon from "../model/Coupon.js";
 import Order from "../model/Order.js";
+import User from "../model/User.js";
 
 export const checkoutController = async (req, res) => {
   try {
@@ -11,8 +12,9 @@ export const checkoutController = async (req, res) => {
     let totalAmount = 0;
 
     const lineItems = products.map((product) => {
-      const amount = Number(product.productPrice * 100); // stripe wants you to send in the format of cents => $10 * 100 = $1000
-      totalAmount += Number(amount * product.quantity);
+      const amount = Math.round(Number(product.productPrice) * 100); // stripe wants you to send in the format of cents => $10 * 100 = $1000
+      const quantity = product.quantity || 1;
+      totalAmount += amount * quantity;
 
       return {
         price_data: {
@@ -23,7 +25,7 @@ export const checkoutController = async (req, res) => {
           },
           unit_amount: amount,
         },
-        quantity: product.quantity || 1,
+        quantity,
       };
     });
 
@@ -46,7 +48,7 @@ export const checkoutController = async (req, res) => {
       line_items: lineItems,
       mode: "payment",
       success_url: `${process.env.CLIENT_URL}/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.CLIENT_URL}/purchase-cancel`,
+      cancel_url: `${process.env.CLIENT_URL}/cancel`,
       discounts: coupon
         ? [
             {
@@ -88,20 +90,35 @@ export const checkoutController = async (req, res) => {
 export const checkoutSuccessController = async (req, res) => {
   try {
     const { sessionId } = req.body;
+    if (!sessionId) {
+      return res.status(400).json({ message: "Session ID is required" });
+    }
+
+    const existingOrder = await Order.findOne({ stripeSessionId: sessionId });
+    if (existingOrder) {
+      return res.status(200).json({
+        success: true,
+        message: "Order already processed.",
+        orderId: existingOrder._id,
+      });
+    }
+
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
-    if (session.payment_status === "paid") {
-      if (session.metadata.couponCode) {
-        await Coupon.findOneAndUpdate(
-          {
-            code: session.metadata.couponCode,
-            userId: session.metadata.userId,
-          },
-          {
-            isActive: false,
-          },
-        );
-      }
+    if (session.payment_status !== "paid") {
+      return res.status(400).json({ message: "Payment not completed" });
+    }
+
+    if (session.metadata.couponCode) {
+      await Coupon.findOneAndUpdate(
+        {
+          code: session.metadata.couponCode,
+          userId: session.metadata.userId,
+        },
+        {
+          isActive: false,
+        },
+      );
     }
 
     // create a new order
@@ -118,6 +135,7 @@ export const checkoutSuccessController = async (req, res) => {
     });
 
     await newOrder.save();
+    await User.findByIdAndUpdate(session.metadata.userId, { cartItem: [] });
 
     res.status(200).json({
       success: true,
